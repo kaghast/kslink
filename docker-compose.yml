@@ -1,0 +1,17 @@
+services:
+  kisalt:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-kemalsahincom}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+    volumes:
+      - kisalt_data:/app/data
+
+volumes:
+  kisalt_data:

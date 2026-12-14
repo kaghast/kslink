@@ -1,11 +1,31 @@
-<div align="center">
+# Kısalt — Hızlı ve Sade Kısa Link Uygulaması
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Düşük kaynak tüketimli, SQLite veritabanlı, detaylı tıklama analizine ve Bento Grid admin paneline sahip kendi sunucunuzda barındırabileceğiniz bit.ly alternatifi.
 
-  <h1>Built with AI Studio</h2>
+## Özellikler
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Yalnızca Admin Link Oluşturma**: Admin girişi yapmadan yeni kısa link oluşturulamaz.
+- **Yapıştır-Anında Kısalt ve Özelleştir**: Uzun linki yapıştırdığınız anda kısa link anında oluşur; kısa link değişmeden son geçerlilik tarihi, şifre koruması, maksimum tıklama/indirme limiti, başlık veya isteğe bağlı özel kısa ad ekleyebilirsiniz.
+- **Detaylı Tıklama Analizi**: Günlük grafik, yönlendiren kaynaklar (referrer), cihaz türü, işletim sistemi, tarayıcı, ülke, dil, IP kayıtları ve CSV dışa aktarma.
+- **QR Kodu**: Her kısa link için anında yüksek çözünürlüklü QR kodu oluşturma ve PNG indirme.
+- **Sade Bento Grid Admin Paneli**: Tek admin ile tüm linkleri görüntüleme, düzenleme, duraklatma, tıklama sıfırlama ve silme.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Coolify ile Public GitHub Repo Üzerinden Kurulum
 
-</div>
+1. Bu projeyi public bir GitHub deposuna yükleyin.
+2. Coolify panelinde **New Resource → Public Repository** seçin ve GitHub depo adresinizi girin.
+3. **Build Pack** olarak **Dockerfile** seçin ve port olarak **3000** ayarlayın.
+4. **Storages** sekmesinden bir kalıcı disk (Persistent Volume) ekleyin:
+   - Destination Path: `/app/data`
+5. **Environment Variables** sekmesinde aşağıdaki değişkenleri tanımlayın:
+
+```env
+PORT=3000
+DATA_DIR=/app/data
+ADMIN_USERNAME=kemalsahincom
+ADMIN_PASSWORD=buraya_admin_sifrenizi_yazin
+```
+
+6. Alan adınızı (ör. `https://kisa.alanadiniz.com`) bağlayıp **Deploy** butonuna tıklayın.
+
+> Not: `ADMIN_PASSWORD` değişkenini ayarlamadan başlatırsanız ilk girişte tek seferlik admin şifre belirleme ekranı açılır ve şifreniz güvenli şekilde hashlenerek `/app/data/kisalt.sqlite` içine kaydedilir.

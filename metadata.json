@@ -1,0 +1,6 @@
+{
+  "name": "Kısalt",
+  "description": "Hızlı, sade ve detaylı tıklama analizine sahip özel kısa link yönetim uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
