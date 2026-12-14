@@ -4,6 +4,7 @@ import {
   BarChart3,
   Check,
   Copy,
+  Download,
   Pencil,
   Plus,
   QrCode,
@@ -15,6 +16,8 @@ import type { AdminSettings, LinkItem, OverviewData } from '../types';
 import {
   apiFetch,
   copyText,
+  downloadDatabaseBackup,
+  formatBytes,
   formatDateTime,
   formatShortDate,
   getStatusMeta,
@@ -25,7 +28,7 @@ import { LinkAnalyticsView } from './LinkAnalyticsView';
 import { LinkFormModal } from './LinkFormModal';
 import { QrModal } from './QrModal';
 
-type AdminTab = 'overview' | 'links' | 'coolify' | 'settings';
+type AdminTab = 'overview' | 'links' | 'settings';
 type StatusFilter = 'all' | 'active' | 'protected' | 'expired' | 'limit_reached' | 'disabled';
 
 interface AdminDashboardProps {
@@ -55,6 +58,7 @@ export function AdminDashboard({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const [settings, setSettings] = useState<AdminSettings | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
 
   // Credentials form state
   const [credCurrentPass, setCredCurrentPass] = useState('');
@@ -204,11 +208,6 @@ export function AdminDashboard({
     setTab(nextTab);
   };
 
-  const coolifyEnvBlock = `PORT=3000
-DATA_DIR=/app/data
-ADMIN_USERNAME=kemalsahincom
-ADMIN_PASSWORD=guclu_sifrenizi_buraya_yazin`;
-
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       {/* Strict 3-Zone Top Bar Contract */}
@@ -230,7 +229,6 @@ ADMIN_PASSWORD=guclu_sifrenizi_buraya_yazin`;
               [
                 ['overview', 'Genel Bakış'],
                 ['links', 'Linkler'],
-                ['coolify', 'Coolify'],
                 ['settings', 'Ayarlar'],
               ] as Array<[AdminTab, string]>
             ).map(([key, label]) => {
@@ -279,8 +277,6 @@ ADMIN_PASSWORD=guclu_sifrenizi_buraya_yazin`;
                 ? 'Genel Bakış'
                 : tab === 'links'
                 ? 'Tüm Linkler'
-                : tab === 'coolify'
-                ? 'Coolify Kurulum'
                 : 'Ayarlar'}
             </span>
           </div>
@@ -753,117 +749,63 @@ ADMIN_PASSWORD=guclu_sifrenizi_buraya_yazin`;
               </div>
             )}
           </div>
-        ) : tab === 'coolify' ? (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 lg:col-span-7">
-              <h2 className="text-base font-semibold text-slate-900">
-                Coolify Üzerinden Public GitHub Repo Kurulumu
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Harici veritabanı kurmanıza gerek yok. SQLite veritabanı tek dosya halinde kalıcı
-                diskte saklanır ve çok düşük RAM ile çalışır.
-              </p>
-
-              <ol className="mt-5 divide-y divide-slate-100 text-sm text-slate-700">
-                <li className="py-3.5">
-                  <p className="font-semibold text-slate-900">01. Projeyi GitHub Public Repo’ya Yükleyin</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                    Kök dizinde hazır bulunan <span className="font-mono text-slate-700">Dockerfile</span> ve{' '}
-                    <span className="font-mono text-slate-700">docker-compose.yml</span> dosyalarıyla repoyu yayınlayın.
-                  </p>
-                </li>
-                <li className="py-3.5">
-                  <p className="font-semibold text-slate-900">02. Coolify’da Yeni Kaynak Ekleyin</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                    New Resource → Public Repository seçin, repo adresinizi girin ve Build Pack olarak{' '}
-                    <span className="font-mono text-slate-700">Dockerfile</span> seçin. Port:{' '}
-                    <span className="font-mono text-slate-700">3000</span>.
-                  </p>
-                </li>
-                <li className="py-3.5">
-                  <p className="font-semibold text-slate-900">03. Kalıcı Disk (Persistent Storage) Bağlayın</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                    Storages sekmesinde container hedef yolu olarak{' '}
-                    <span className="font-mono text-slate-700">/app/data</span> ekleyin. Böylece
-                    yeni deploylarda tüm linkler ve tıklama istatistikleri korunur.
-                  </p>
-                </li>
-                <li className="py-3.5">
-                  <p className="font-semibold text-slate-900">04. Environment Variables Ekleyin ve Deploy Edin</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                    Sağdaki ortam değişkenlerini Coolify’a yapıştırın, alan adınızı tanımlayın ve
-                    Deploy butonuna basın. Healthcheck adresi:{' '}
-                    <span className="font-mono text-slate-700">/api/health</span>.
-                  </p>
-                </li>
-              </ol>
-            </div>
-
-            <div className="space-y-5 lg:col-span-5">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">Coolify Ortam Değişkenleri</h3>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(coolifyEnvBlock, 'coolify-env')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
-                  >
-                    {copiedId === 'coolify-env' ? 'Kopyalandı' : 'Kopyala'}
-                  </button>
-                </div>
-                <pre className="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800">
-                  {coolifyEnvBlock}
-                </pre>
-                <p className="mt-3 text-xs leading-relaxed text-slate-500">
-                  Şifreyi kaynak koduna değil Coolify Environment Variables alanına yazarak public
-                  GitHub reponuzda gizliliğinizi korursunuz.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-6">
-                <h3 className="text-sm font-semibold text-slate-900">Teknik Özet</h3>
-                <div className="mt-3 divide-y divide-slate-100 text-xs">
-                  <div className="flex items-center justify-between py-2">
-                    <span className="text-slate-500">Uygulama Portu</span>
-                    <span className="font-mono font-medium text-slate-900">3000</span>
-                  </div>
-                  <div className="flex items-center justify-between py-2">
-                    <span className="text-slate-500">Veritabanı Yolu</span>
-                    <span className="font-mono font-medium text-slate-900">/app/data/kisalt.sqlite</span>
-                  </div>
-                  <div className="flex items-center justify-between py-2">
-                    <span className="text-slate-500">Healthcheck</span>
-                    <span className="font-mono font-medium text-slate-900">GET /api/health</span>
-                  </div>
-                  <div className="flex items-center justify-between py-2">
-                    <span className="text-slate-500">Ülke Tespiti</span>
-                    <span className="font-mono font-medium text-slate-900">CF-IPCountry / Proxy</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 lg:col-span-6">
-              <h2 className="text-base font-semibold text-slate-900">Erişim Politikası</h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-500">
-                Yeni kısa link oluşturma, düzenleme, silme ve analiz görüntüleme işlemleri yalnızca
-                oturum açmış admin kullanıcısına açıktır.
-              </p>
+            <div className="space-y-5 lg:col-span-6">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Veritabanı ve Kalıcılık
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                      Redeploy sırasında tüm link ve analiz kayıtları kalıcı diskte (
+                      <span className="font-mono text-slate-700">kisalt_data:/app/data</span>)
+                      güvenle korunur; kapanışta WAL otomatik olarak diske işlenir.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={backingUp}
+                    onClick={async () => {
+                      setBackingUp(true);
+                      try {
+                        await downloadDatabaseBackup(token);
+                      } finally {
+                        setBackingUp(false);
+                      }
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {backingUp ? 'Hazırlanıyor...' : 'Yedek İndir (.sqlite)'}
+                  </button>
+                </div>
 
-              <div className="mt-5 divide-y divide-slate-100 border-t border-slate-100 text-xs">
-                <div className="flex items-center justify-between py-3">
-                  <span className="text-slate-500">Link Oluşturma</span>
-                  <span className="font-medium text-slate-900">Yalnızca Admin</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <span className="text-slate-500">Kısa Link Yönlendirme</span>
-                  <span className="font-medium text-slate-900">Kısıtlara Göre Açık</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <span className="text-slate-500">Aktif Alan Adı</span>
-                  <span className="font-mono text-slate-700">{settings?.baseUrl || baseUrl}</span>
+                <div className="mt-5 divide-y divide-slate-100 border-t border-slate-100 text-xs">
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <span className="text-slate-500">Veritabanı Dosyası</span>
+                    <span className="truncate font-mono text-slate-700">
+                      {settings?.storage?.dbPath || '/app/data/kisalt.sqlite'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-3">
+                    <span className="text-slate-500">Dosya Boyutu</span>
+                    <span className="font-mono font-medium text-slate-900 tabular-nums">
+                      {formatBytes(settings?.storage?.fileSizeBytes || 0)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-3">
+                    <span className="text-slate-500">Kayıtlı Veri</span>
+                    <span className="font-mono text-slate-700 tabular-nums">
+                      {(settings?.storage?.linkCount ?? 0).toLocaleString('tr-TR')} link ·{' '}
+                      {(settings?.storage?.clickCount ?? 0).toLocaleString('tr-TR')} tıklama
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-3">
+                    <span className="text-slate-500">Link Oluşturma</span>
+                    <span className="font-medium text-slate-900">Yalnızca Admin</span>
+                  </div>
                 </div>
               </div>
             </div>

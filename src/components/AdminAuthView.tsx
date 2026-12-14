@@ -8,7 +8,7 @@ interface AdminAuthViewProps {
 }
 
 export function AdminAuthView({ authStatus, onAuthenticated }: AdminAuthViewProps) {
-  const [username, setUsername] = useState(authStatus.usernameHint || 'kemalsahincom');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -79,7 +79,8 @@ export function AdminAuthView({ authStatus, onAuthenticated }: AdminAuthViewProp
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+                placeholder="Kullanıcı adınızı girin"
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
               />
             </div>
 

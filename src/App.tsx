@@ -53,7 +53,6 @@ export default function App() {
         envConfigured: false,
         authenticated: false,
         username: null,
-        usernameHint: 'kemalsahincom',
       });
     } finally {
       setAuthLoading(false);

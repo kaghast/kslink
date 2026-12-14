@@ -44,18 +44,20 @@ export interface ClickRow {
 
 export type ComputedLinkStatus = 'active' | 'expired' | 'limit_reached' | 'disabled';
 
-const dataDir = process.env.DATA_DIR
+export const dataDir = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
   : path.resolve(process.cwd(), 'data');
 
 fs.mkdirSync(dataDir, { recursive: true });
 
-const dbPath = path.join(dataDir, 'kisalt.sqlite');
+export const dbPath = path.join(dataDir, 'kisalt.sqlite');
 
 export const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
-db.pragma('synchronous = NORMAL');
+db.pragma('synchronous = FULL');
+db.pragma('busy_timeout = 5000');
+db.pragma('wal_autocheckpoint = 100');
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS admin_config (
@@ -184,4 +186,47 @@ export function serializeLink(link: LinkRow) {
     createdAt: link.created_at,
     updatedAt: link.updated_at,
   };
+}
+
+export function getStorageInfo() {
+  let fileSizeBytes = 0;
+  try {
+    fileSizeBytes = fs.statSync(dbPath).size;
+  } catch {
+    fileSizeBytes = 0;
+  }
+  const linkRow = db.prepare('SELECT COUNT(*) as count FROM links').get() as { count: number };
+  const clickRow = db.prepare('SELECT COUNT(*) as count FROM clicks').get() as { count: number };
+  return {
+    dataDir,
+    dbPath,
+    fileSizeBytes,
+    linkCount: linkRow.count,
+    clickCount: clickRow.count,
+  };
+}
+
+export function exportDatabaseSnapshot(): Buffer {
+  try {
+    db.pragma('wal_checkpoint(PASSIVE)');
+  } catch {
+    // Continue with serialize even if checkpoint is busy
+  }
+  return db.serialize();
+}
+
+let dbClosed = false;
+export function checkpointAndCloseDb(): void {
+  if (dbClosed) return;
+  dbClosed = true;
+  try {
+    db.pragma('wal_checkpoint(TRUNCATE)');
+  } catch {
+    // Ignore checkpoint errors during shutdown
+  }
+  try {
+    db.close();
+  } catch {
+    // Ignore close errors
+  }
 }

@@ -15,8 +15,10 @@ Düşük kaynak tüketimli, SQLite veritabanlı, detaylı tıklama analizine ve 
 1. Bu projeyi public bir GitHub deposuna yükleyin.
 2. Coolify panelinde **New Resource → Public Repository** seçin ve GitHub depo adresinizi girin.
 3. **Build Pack** olarak **Dockerfile** seçin ve port olarak **3000** ayarlayın.
-4. **Storages** sekmesinden bir kalıcı disk (Persistent Volume) ekleyin:
-   - Destination Path: `/app/data`
+4. **Veri Kalıcılığı (Redeploy’da Veriler Silinmez)**:
+   - **Docker Compose** ile kurduğunuzda `docker-compose.yml` içindeki `kisalt_data:/app/data` kalıcı volume’u Coolify tarafından otomatik oluşturulur ve her redeploy’da korunur.
+   - **Dockerfile** build pack kullanıyorsanız Coolify’da **Storages** sekmesinden Destination Path: `/app/data` olarak kalıcı disk ekleyin.
+   - Uygulama kapanırken (`SIGTERM`) SQLite WAL kayıtlarını otomatik olarak diske işler (`wal_checkpoint(TRUNCATE)`).
 5. **Environment Variables** sekmesinde aşağıdaki değişkenleri tanımlayın:
 
 ```env

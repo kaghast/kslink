@@ -61,6 +61,33 @@ export async function downloadProtectedCsv(
   URL.revokeObjectURL(objectUrl);
 }
 
+export async function downloadDatabaseBackup(token: string): Promise<void> {
+  const res = await fetch('/api/admin/backup.sqlite', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error('Veritabanı yedeği indirilemedi.');
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = `kisalt-yedek-${dateStamp}.sqlite`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+export function formatBytes(bytes: number): string {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export function formatShortDate(iso: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);

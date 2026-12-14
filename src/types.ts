@@ -89,10 +89,18 @@ export interface AuthStatus {
   envConfigured: boolean;
   authenticated: boolean;
   username: string | null;
-  usernameHint: string;
+}
+
+export interface StorageInfo {
+  dataDir: string;
+  dbPath: string;
+  fileSizeBytes: number;
+  linkCount: number;
+  clickCount: number;
 }
 
 export interface AdminSettings {
   envConfigured: boolean;
   baseUrl: string;
+  storage?: StorageInfo;
 }

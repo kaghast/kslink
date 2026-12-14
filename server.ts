@@ -10,6 +10,9 @@ import {
   updateAdminConfig,
   computeLinkStatus,
   serializeLink,
+  getStorageInfo,
+  exportDatabaseSnapshot,
+  checkpointAndCloseDb,
 } from './src/server/db.ts';
 import type { LinkRow, ClickRow } from './src/server/db.ts';
 import {
@@ -37,10 +40,6 @@ function getEnvAdminCredentials(): { username: string; password: string } | null
   if (!password) return null;
   const username = (process.env.ADMIN_USERNAME || 'kemalsahincom').trim() || 'kemalsahincom';
   return { username, password };
-}
-
-function getDefaultUsernameHint(): string {
-  return (process.env.ADMIN_USERNAME || 'kemalsahincom').trim() || 'kemalsahincom';
 }
 
 interface AuthedRequest extends Request {
@@ -271,7 +270,6 @@ async function startServer() {
       envConfigured: Boolean(envCreds),
       authenticated: Boolean(session),
       username: session ? session.username : null,
-      usernameHint: getDefaultUsernameHint(),
     });
   });
 
@@ -926,12 +924,23 @@ async function startServer() {
     res.send(`\uFEFF${header}\n${lines.join('\n')}`);
   });
 
-  // Admin settings
+  // Admin settings & storage info
   app.get('/api/admin/settings', requireAdmin, (req, res) => {
     res.json({
       envConfigured: Boolean(getEnvAdminCredentials()),
       baseUrl: getPublicBaseUrl(req),
+      storage: getStorageInfo(),
     });
+  });
+
+  // Consistent SQLite backup download (WAL-safe in-memory snapshot)
+  app.get('/api/admin/backup.sqlite', requireAdmin, (_req, res) => {
+    const buffer = exportDatabaseSnapshot();
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/x-sqlite3');
+    res.setHeader('Content-Disposition', `attachment; filename="kisalt-yedek-${dateStamp}.sqlite"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(buffer);
   });
 
   // Short link redirect handler (only matches existing single-segment non-reserved slugs)
@@ -995,9 +1004,27 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Kısalt sunucusu http://0.0.0.0:${PORT} adresinde çalışıyor.`);
   });
+
+  let shuttingDown = false;
+  const gracefulShutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`${signal} alındı, veritabanı senkronize edilip kapatılıyor...`);
+    server.close(() => {
+      checkpointAndCloseDb();
+      process.exit(0);
+    });
+    setTimeout(() => {
+      checkpointAndCloseDb();
+      process.exit(0);
+    }, 8000).unref();
+  };
+
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 }
 
 startServer().catch((err) => {

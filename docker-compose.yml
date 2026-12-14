@@ -2,6 +2,7 @@ services:
   kisalt:
     build: .
     restart: unless-stopped
+    stop_grace_period: 15s
     expose:
       - "3000"
     environment:
@@ -21,3 +22,4 @@ services:
 
 volumes:
   kisalt_data:
+    driver: local
